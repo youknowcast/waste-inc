@@ -56,6 +56,32 @@ describe("investOptions", () => {
     const b = investOptions(makeState(), createRng(9));
     expect(a).toEqual(b);
   });
+
+  it("選択肢の ID は重複しない", () => {
+    for (let seed = 0; seed < 30; seed++) {
+      const opts = investOptions(makeState(), createRng(seed));
+      const ids = opts.map((o) => o.id);
+      expect(new Set(ids).size, `seed=${seed} ids=${ids.join(",")}`).toBe(
+        ids.length,
+      );
+    }
+  });
+
+  it("故障車があれば老朽度が低くても整備候補になる", () => {
+    const s = makeState();
+    // 2t車（wear 0.1）を故障させ、他の車の wear を下げる
+    for (const v of s.vehicles) v.wear = 0.1;
+    const twoTon = s.vehicles[0];
+    if (!twoTon) throw new Error("test setup");
+    twoTon.broken = true;
+    const opts = investOptions(s, createRng(1));
+    const service = opts.find((o) => o.kind === "service");
+    expect(service).toBeDefined();
+    expect(service?.vehicle?.id).toBe(twoTon.id);
+    const next = applyInvest({ ...s, money: 500_000 }, service as never);
+    const repaired = next.vehicles.find((v) => v.id === twoTon.id);
+    expect(repaired?.broken).toBe(false);
+  });
 });
 
 describe("applyInvest", () => {

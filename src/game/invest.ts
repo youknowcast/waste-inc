@@ -97,7 +97,7 @@ export function investOptions(s: GameState, rng: Rng): InvestOption[] {
     const used = rng.chance(0.6);
     const { vehicle, cost } = rollVehicle(s, rng, used, seq++);
     options.push({
-      id: `opt-${seq}`,
+      id: `opt-vehicle`,
       kind: used ? "vehicle_used" : "vehicle_new",
       label: `${vehicle.name}を購入`,
       detail: used
@@ -112,7 +112,7 @@ export function investOptions(s: GameState, rng: Rng): InvestOption[] {
   {
     const driver = rollDriver(s, rng, seq++);
     options.push({
-      id: `opt-${seq}`,
+      id: `opt-hire`,
       kind: "hire",
       label: `ドライバー ${driver.name} を採用`,
       detail: `特性: ${driver.traits.join("・")} / 日給 ¥${driver.wage.toLocaleString()}`,
@@ -121,16 +121,20 @@ export function investOptions(s: GameState, rng: Rng): InvestOption[] {
     });
   }
 
-  // 整備（老朽度の高い車があれば）
-  const wornest = [...s.vehicles].sort((a, b) => b.wear - a.wear)[0];
-  if (wornest && wornest.wear > 0.25) {
+  // 整備（故障中の車を最優先、なければ老朽度の高い車）
+  const needsService = [...s.vehicles].sort(
+    (a, b) => Number(b.broken) - Number(a.broken) || b.wear - a.wear,
+  )[0];
+  if (needsService && (needsService.broken || needsService.wear > 0.25)) {
     options.push({
-      id: `opt-${seq++}`,
+      id: `opt-service`,
       kind: "service",
-      label: `${wornest.name}を整備`,
-      detail: `老朽度 ${Math.round(wornest.wear * 100)}% → 5% に回復。故障リスクを大幅軽減`,
+      label: `${needsService.name}を整備`,
+      detail: needsService.broken
+        ? `故障中 → 修理して明日から復帰。老朽度も 5% に回復`
+        : `老朽度 ${Math.round(needsService.wear * 100)}% → 5% に回復。故障リスクを大幅軽減`,
       cost: 80_000,
-      vehicle: wornest,
+      vehicle: needsService,
     });
   }
 
@@ -139,7 +143,7 @@ export function investOptions(s: GameState, rng: Rng): InvestOption[] {
   if (uncontracted.length > 0) {
     const site = rng.pick(uncontracted);
     options.push({
-      id: `opt-${seq++}`,
+      id: `opt-site`,
       kind: "contract",
       label: `${site.name}と契約`,
       detail: `新しい搬入先を解禁（${site.kind} / ¥${site.feePerTon.toLocaleString()}/t）`,
@@ -150,7 +154,7 @@ export function investOptions(s: GameState, rng: Rng): InvestOption[] {
     const contracted = s.sites.filter((site) => site.contracted);
     const site = rng.pick(contracted);
     options.push({
-      id: `opt-${seq++}`,
+      id: `opt-site`,
       kind: "discount",
       label: `${site.name}と単価交渉`,
       detail: `処分費 ¥${site.feePerTon.toLocaleString()}/t → ¥${Math.round(site.feePerTon * 0.85).toLocaleString()}/t`,
