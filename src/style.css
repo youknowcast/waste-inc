@@ -295,22 +295,6 @@ button {
   font-size: 0.92rem;
 }
 
-.seed-row {
-  margin-top: 18px;
-  color: var(--muted);
-  font-size: 0.85rem;
-}
-
-.seed-row input {
-  background: var(--panel);
-  border: 1px solid var(--line);
-  color: var(--text);
-  border-radius: 8px;
-  padding: 6px 10px;
-  width: 130px;
-  font-family: inherit;
-}
-
 /* ───── 朝礼 ───── */
 
 .briefing {
@@ -924,6 +908,17 @@ button {
 .titles .chip {
   font-size: 0.95rem;
   padding: 6px 16px;
+}
+
+.seed-note {
+  margin-top: 28px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  opacity: 0.85;
+}
+
+.seed-note a {
+  color: var(--blue);
 }
 
 /* ───── アニメーション ───── */

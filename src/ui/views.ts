@@ -89,7 +89,6 @@ export function titleView(): string {
       </ul>
     </div>
     <button class="btn btn-primary btn-big" data-action="start">🚛 出社する</button>
-    <p class="seed-row">シード値（任意・同じ値で同じ10日間）: <input id="seed-input" type="text" placeholder="ランダム"/></p>
   </div>`;
 }
 
@@ -448,6 +447,7 @@ export function gameoverView(s: GameState): string {
       平均${term("積載率")} ${pct(avgLoad)} ／ 遅延 ${s.stats.delays} 回 ／ 故障 ${s.stats.breakdowns} 回
     </p>
     <button class="btn btn-primary btn-big" data-action="replay">🔄 もう一度出社する</button>
+    <p class="seed-note">RUN SEED: <a href="?seed=${s.runSeed}">${s.runSeed}</a> — このリンクを開くと同じ10日間に再挑戦できます</p>
   </div>`;
 }
 

@@ -55,8 +55,9 @@ function freshState(seed: number): GameState {
 }
 
 function startRun(): void {
-  const input = document.querySelector<HTMLInputElement>("#seed-input");
-  const parsed = input?.value ? Number.parseInt(input.value, 10) : Number.NaN;
+  // シードは URL の ?seed= から読む（リザルト画面の再挑戦リンク用）
+  const param = new URLSearchParams(window.location.search).get("seed");
+  const parsed = param ? Number.parseInt(param, 10) : Number.NaN;
   const seed = Number.isFinite(parsed) ? parsed : Date.now() % 2147483647;
   rng = createRng(seed);
   state = freshState(seed);
