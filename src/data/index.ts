@@ -37,12 +37,12 @@ export interface WasteInfo {
 }
 
 export const WASTE_INFO: Record<WasteType, WasteInfo> = {
-  がれき類: { emoji: "🧱", ratePerTon: 12_000, weightMin: 1.0, weightMax: 6.0 },
-  木くず: { emoji: "🪵", ratePerTon: 10_000, weightMin: 0.5, weightMax: 4.0 },
-  廃プラ: { emoji: "🧴", ratePerTon: 11_000, weightMin: 0.5, weightMax: 3.0 },
-  金属くず: { emoji: "🔩", ratePerTon: 9_000, weightMin: 0.5, weightMax: 4.0 },
-  汚泥: { emoji: "🛢️", ratePerTon: 16_000, weightMin: 1.0, weightMax: 5.0 },
-  特管: { emoji: "☣️", ratePerTon: 30_000, weightMin: 0.5, weightMax: 2.5 },
+  がれき類: { emoji: "🧱", ratePerTon: 15_000, weightMin: 1.0, weightMax: 6.0 },
+  木くず: { emoji: "🪵", ratePerTon: 19_000, weightMin: 0.5, weightMax: 4.0 },
+  廃プラ: { emoji: "🧴", ratePerTon: 15_000, weightMin: 0.5, weightMax: 3.0 },
+  金属くず: { emoji: "🔩", ratePerTon: 12_000, weightMin: 0.5, weightMax: 4.0 },
+  汚泥: { emoji: "🛢️", ratePerTon: 23_000, weightMin: 1.0, weightMax: 5.0 },
+  特管: { emoji: "☣️", ratePerTon: 38_000, weightMin: 0.5, weightMax: 2.5 },
 };
 
 /** 混載相性の良い組（順不同）。ボーナス +10% */

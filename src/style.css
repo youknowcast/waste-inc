@@ -456,18 +456,18 @@ button {
 }
 
 .job-card .why {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
+  display: block;
+  text-align: right;
+  margin-top: 2px;
   font-size: 0.75rem;
   color: var(--red);
   font-weight: 700;
 }
 
 .job-card .who {
-  position: absolute;
-  right: 10px;
-  bottom: 8px;
+  display: block;
+  text-align: right;
+  margin-top: 2px;
   font-size: 0.75rem;
   color: var(--blue);
   font-weight: 700;
