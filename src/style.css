@@ -139,6 +139,19 @@ button {
   color: var(--blue);
 }
 
+.avatar {
+  vertical-align: -0.32em;
+  flex-shrink: 0;
+}
+
+.chip.roster-chip {
+  padding: 4px 12px 4px 6px;
+}
+
+.chip.roster-chip .avatar {
+  vertical-align: -0.42em;
+}
+
 /* 用語ツールチップ */
 .term {
   border-bottom: 1px dotted var(--muted);

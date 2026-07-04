@@ -9,35 +9,101 @@ import type {
   PlanEval,
   TripResult,
 } from "../game/types";
+import { avatar } from "./avatar";
 import { clock, minutes, moneyClass, pct, term, yen } from "./helpers";
 
 const LOGO_SVG = `
-<svg class="title-logo" viewBox="0 0 340 120" role="img" aria-label="Waste Inc. ロゴ">
+<svg class="title-logo" viewBox="0 0 360 168" role="img" aria-label="Waste Inc. ロゴ">
   <defs>
-    <pattern id="stripe" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+    <linearGradient id="lg-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3d4c66"/>
+      <stop offset="0.55" stop-color="#2a3446"/>
+      <stop offset="1" stop-color="#1a212c"/>
+    </linearGradient>
+    <radialGradient id="lg-sun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffe27a"/>
+      <stop offset="0.7" stop-color="#ffb020"/>
+      <stop offset="1" stop-color="#ff8c1a"/>
+    </radialGradient>
+    <pattern id="lg-hazard" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
       <rect width="16" height="16" fill="#ffd23f"/>
       <rect width="8" height="16" fill="#20242c"/>
     </pattern>
   </defs>
-  <rect x="10" y="98" width="320" height="8" rx="4" fill="url(#stripe)"/>
-  <!-- 荷台 -->
-  <path d="M40 44 L150 38 L156 78 L44 78 Z" fill="#5a6c80" stroke="#2e3946" stroke-width="3"/>
-  <path d="M46 50 L146 44 L150 72 L50 72 Z" fill="#6d8199"/>
-  <!-- キャブ -->
-  <path d="M160 50 h36 l18 14 v14 h-54 Z" fill="#ffb020" stroke="#8a5f00" stroke-width="3"/>
-  <rect x="166" y="55" width="18" height="12" rx="2" fill="#bfe3ff"/>
-  <!-- 荷 -->
-  <circle cx="70" cy="40" r="9" fill="#8d9aa8"/>
-  <circle cx="92" cy="35" r="11" fill="#77828f"/>
-  <circle cx="116" cy="38" r="9" fill="#98a5b3"/>
-  <!-- 車輪 -->
-  <circle cx="70" cy="86" r="12" fill="#20242c" stroke="#495a6e" stroke-width="4"/>
-  <circle cx="120" cy="86" r="12" fill="#20242c" stroke="#495a6e" stroke-width="4"/>
-  <circle cx="192" cy="86" r="12" fill="#20242c" stroke="#495a6e" stroke-width="4"/>
-  <!-- 排ガス -->
-  <circle cx="222" cy="46" r="5" fill="#39424e"/>
-  <circle cx="232" cy="38" r="7" fill="#333c47"/>
-  <circle cx="245" cy="28" r="9" fill="#2d3540"/>
+
+  <!-- 空 -->
+  <rect x="4" y="4" width="352" height="160" rx="18" fill="url(#lg-sky)" stroke="#3a4a5e" stroke-width="2"/>
+  <circle cx="282" cy="54" r="34" fill="#ffb020" opacity="0.16"/>
+  <circle cx="282" cy="54" r="22" fill="url(#lg-sun)"/>
+
+  <!-- 工場スカイライン -->
+  <g fill="#141a22" opacity="0.92">
+    <rect x="18" y="82" width="34" height="34" />
+    <rect x="40" y="62" width="9" height="54"/>
+    <rect x="66" y="92" width="30" height="24"/>
+    <rect x="230" y="88" width="34" height="28"/>
+    <rect x="258" y="72" width="12" height="44"/>
+    <rect x="300" y="84" width="42" height="32"/>
+    <rect x="318" y="70" width="8" height="46"/>
+  </g>
+  <!-- 煙突の煙 -->
+  <g fill="#3a4656" opacity="0.55">
+    <circle cx="45" cy="56" r="5"/>
+    <circle cx="52" cy="47" r="6.5"/>
+    <circle cx="62" cy="38" r="8"/>
+  </g>
+  <!-- クレーン -->
+  <g stroke="#141a22" stroke-width="4" opacity="0.92">
+    <path d="M180 116 V60 M156 62 H222 M222 62 V78"/>
+  </g>
+  <circle cx="222" cy="82" r="4" fill="#141a22" opacity="0.92"/>
+
+  <!-- 道路 -->
+  <rect x="6" y="112" width="348" height="6" fill="url(#lg-hazard)"/>
+  <rect x="6" y="118" width="348" height="44" rx="14" fill="#20242c"/>
+  <line x1="18" y1="140" x2="342" y2="140" stroke="#46566a" stroke-width="3" stroke-dasharray="16 12"/>
+
+  <!-- スピード線 -->
+  <g stroke="#58b7ff" stroke-width="3" stroke-linecap="round" opacity="0.35">
+    <path d="M18 76 h26 M12 88 h20 M22 100 h24"/>
+  </g>
+
+  <!-- トラック -->
+  <g transform="translate(58,50)">
+    <!-- 荷台 -->
+    <path d="M0 26 L88 20 L94 58 H6 Z" fill="#5a6c80" stroke="#2e3946" stroke-width="3"/>
+    <path d="M7 32 L86 26.5 L90 52 H12 Z" fill="#6d8199"/>
+    <path d="M7 32 L86 26.5 L87 33 H9 Z" fill="#7f93a9"/>
+    <!-- 荷（がれき） -->
+    <circle cx="24" cy="18" r="8.5" fill="#8d9aa8"/>
+    <circle cx="45" cy="12" r="10.5" fill="#77828f"/>
+    <circle cx="66" cy="16" r="8.5" fill="#98a5b3"/>
+    <path d="M33 10 l7 -6 6 7 z" fill="#a5b2c0"/>
+    <!-- キャブ -->
+    <path d="M98 30 h32 q4 0 7 3 l11 11 q2 2 2 5 v6 q0 3 -3 3 h-49 z" fill="#ffb020" stroke="#8a5f00" stroke-width="3"/>
+    <path d="M103 35 h19 v11 h-19 z" fill="#bfe3ff" stroke="#8a5f00" stroke-width="1.5"/>
+    <!-- 運転手 -->
+    <circle cx="112" cy="43" r="3.6" fill="#f2c9a0"/>
+    <path d="M108.4 42 a3.6 3.6 0 0 1 7.2 0 z" fill="#ecf1f6"/>
+    <!-- ドア線・ライト -->
+    <path d="M126 35 v20" stroke="#8a5f00" stroke-width="2"/>
+    <circle cx="147" cy="53" r="3" fill="#ffe27a" stroke="#8a5f00" stroke-width="1.5"/>
+    <!-- 車輪 -->
+    <g>
+      <circle cx="24" cy="60" r="11.5" fill="#20242c" stroke="#495a6e" stroke-width="4"/>
+      <circle cx="24" cy="60" r="3.5" fill="#9db0c3"/>
+      <circle cx="52" cy="60" r="11.5" fill="#20242c" stroke="#495a6e" stroke-width="4"/>
+      <circle cx="52" cy="60" r="3.5" fill="#9db0c3"/>
+      <circle cx="124" cy="60" r="11.5" fill="#20242c" stroke="#495a6e" stroke-width="4"/>
+      <circle cx="124" cy="60" r="3.5" fill="#9db0c3"/>
+    </g>
+    <!-- 排ガス -->
+    <g fill="#39424e">
+      <circle cx="158" cy="30" r="5" opacity="0.9"/>
+      <circle cx="168" cy="21" r="7" opacity="0.7"/>
+      <circle cx="181" cy="11" r="9" opacity="0.5"/>
+    </g>
+  </g>
 </svg>`;
 
 function driverChips(d: Driver): string {
@@ -111,7 +177,7 @@ export function briefingView(s: GameState): string {
   const drivers = s.drivers
     .map(
       (d) =>
-        `<span class="chip ${d.absent ? "off" : ""}">${d.name}${d.absent ? "（欠勤）" : ""}</span>`,
+        `<span class="chip roster-chip ${d.absent ? "off" : ""}">${avatar(d, 18)} ${d.name}${d.absent ? "（欠勤）" : ""}</span>`,
     )
     .join("");
   const vehicles = s.vehicles
@@ -138,7 +204,7 @@ function jobCard(job: Job, s: GameState, active: Assignment | null): string {
   const info = WASTE_INFO[job.waste];
   const assignedTo = s.assignments.find((a) => a.jobIds.includes(job.id));
   const assignedDriver = assignedTo
-    ? s.drivers.find((d) => d.id === assignedTo.driverId)?.name
+    ? s.drivers.find((d) => d.id === assignedTo.driverId)
     : null;
 
   let cls = "job-card";
@@ -146,7 +212,7 @@ function jobCard(job: Job, s: GameState, active: Assignment | null): string {
   let action = "";
   if (assignedTo) {
     cls += " assigned";
-    corner = `<span class="who">▶ ${assignedDriver} 車</span>`;
+    corner = `<span class="who">${assignedDriver ? avatar(assignedDriver, 16) : ""} ${assignedDriver?.name ?? "?"} 車に積載中</span>`;
     action = `data-action="unassign-job" data-driver="${assignedTo.driverId}" data-job="${job.id}"`;
   } else if (active?.vehicleId) {
     const err = assignError(job, active, s);
@@ -264,7 +330,7 @@ function truckPanel(
 
   return `<div class="truck ${isActive ? "active" : ""}" data-action="select-truck" data-driver="${a.driverId}">
     <div class="head">
-      <span class="name">👷 ${driver.name}</span>${driverChips(driver)}
+      <span class="name">${avatar(driver, 30)} ${driver.name}</span>${driverChips(driver)}
       <select data-action="set-vehicle" data-driver="${a.driverId}">${noVehicle}${options}</select>
     </div>
     ${body}
@@ -326,7 +392,7 @@ export function departingView(s: GameState): string {
       const vehicle = s.vehicles.find((v) => v.id === a.vehicleId);
       return `<div class="depart-row">
         <span class="depart-truck" style="animation-delay:${(i * 0.45).toFixed(2)}s">🚛</span>
-        <span class="depart-label">👷 ${driver?.name ?? "?"} × ${vehicle?.name ?? "?"} — ${a.jobIds.length}件</span>
+        <span class="depart-label">${driver ? avatar(driver, 16) : ""} ${driver?.name ?? "?"} × ${vehicle?.name ?? "?"} — ${a.jobIds.length}件</span>
       </div>`;
     })
     .join("");
@@ -360,7 +426,7 @@ function tripCard(t: TripResult, s: GameState, i: number): string {
   const events = t.events.map((e) => `<li>${e}</li>`).join("");
   return `<div class="trip-card ${cls}" style="animation-delay:${(0.3 + i * 0.7).toFixed(2)}s">
     <div class="head">
-      <b>👷 ${driver?.name ?? "?"} × ${vehicle?.name ?? "?"}</b>
+      <b>${driver ? avatar(driver, 22) : ""} ${driver?.name ?? "?"} × ${vehicle?.name ?? "?"}</b>
       ${badge}${combos}
       <span class="profit ${moneyClass(t.profit)}">${yen(t.profit)}</span>
     </div>
@@ -408,7 +474,7 @@ export function investView(s: GameState, bought: Set<string>): string {
         ? `<span class="chip chip-green">✅ 実行済み</span>`
         : `<span class="cost">${yen(o.cost)}</span>`;
       return `<div class="invest-card ${cls}" ${action}>
-        <div style="display:flex;gap:8px;align-items:center"><b>${o.label}</b><span style="margin-left:auto">${tag}</span></div>
+        <div style="display:flex;gap:8px;align-items:center"><b>${o.driver ? avatar(o.driver, 24) : ""} ${o.label}</b><span style="margin-left:auto">${tag}</span></div>
         <small>${o.detail}</small>
       </div>`;
     })
