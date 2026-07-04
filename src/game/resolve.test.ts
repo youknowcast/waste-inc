@@ -173,6 +173,22 @@ describe("resolveDay", () => {
     expect(state.reputation).toBe(0);
   });
 
+  it("残業指示のドライバーは日給 1.5 倍", () => {
+    const job = makeJob({ id: "j1" });
+    const a = {
+      driverId: "drv-sato",
+      vehicleId: "veh-4t-1",
+      jobIds: ["j1"],
+      overtime: true,
+    };
+    const s = makeState([job], { assignments: [a] });
+    const { state, trips } = resolveDay(s, stubRng([false, false]));
+    const trip = trips[0];
+    if (!trip) throw new Error("no trip");
+    // 佐藤の残業割増 18,000 × 0.5 = 9,000
+    expect(state.money).toBe(MONEY_START + trip.profit - WAGES - 9_000);
+  });
+
   it("使用した車両は wear が増える", () => {
     const job = makeJob({ id: "j1" });
     const a = { driverId: "drv-sato", vehicleId: "veh-4t-1", jobIds: ["j1"] };

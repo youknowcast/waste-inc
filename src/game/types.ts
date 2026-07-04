@@ -72,6 +72,8 @@ export interface Assignment {
   driverId: string;
   vehicleId: string;
   jobIds: string[];
+  /** 残業指示: 時間予算 +60 分／遅延確率 +15%／日給 1.5 倍 */
+  overtime?: boolean;
 }
 
 export type Weather = "晴れ" | "雨" | "台風";

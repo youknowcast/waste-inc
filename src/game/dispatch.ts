@@ -3,6 +3,8 @@ import {
   DEPOT_DISTRICT,
   GOOD_MIX,
   LOAD_MIN,
+  OVERTIME_DELAY_PENALTY,
+  OVERTIME_MIN,
   SOLO_ONLY,
   TRAVEL,
 } from "../data";
@@ -47,13 +49,23 @@ export function pairError(driver: Driver, vehicle: Vehicle): string | null {
   return null;
 }
 
-/** 遅延確率。余裕（分）とベテラン有無から算出 */
-export function delayChanceFor(slackMin: number, veteran: boolean): number {
+/** 便の時間予算（分）。残業指示で +60 分 */
+export function timeBudget(a: Assignment): number {
+  return DAY_MINUTES + (a.overtime ? OVERTIME_MIN : 0);
+}
+
+/** 遅延確率。余裕（分）＋ペナルティ（残業等）から算出し、ベテランは半減 */
+export function delayChanceFor(
+  slackMin: number,
+  veteran: boolean,
+  penalty = 0,
+): number {
   let p: number;
   if (slackMin >= 60) p = 0;
   else if (slackMin >= 30) p = 0.15;
   else if (slackMin >= 10) p = 0.3;
   else p = 0.45;
+  p += penalty;
   return veteran ? p / 2 : p;
 }
 
@@ -269,7 +281,7 @@ export function evaluatePlan(a: Assignment, s: GameState): PlanEval {
     sitePlan ?? { sites: [], rawCost: 0 },
   );
   const disposalCost = (sitePlan?.rawCost ?? 0) - disposalDiscount;
-  const slack = DAY_MINUTES - clock;
+  const slack = timeBudget(a) - clock;
   const veteran = driver.traits.includes("ベテラン");
 
   return {
@@ -280,7 +292,11 @@ export function evaluatePlan(a: Assignment, s: GameState): PlanEval {
     grossReward: gross,
     disposalCost,
     expectedProfit: gross + rewardBonus - disposalCost,
-    delayChance: delayChanceFor(slack, veteran),
+    delayChance: delayChanceFor(
+      slack,
+      veteran,
+      a.overtime ? OVERTIME_DELAY_PENALTY : 0,
+    ),
     breakdownChance: vehicle.wear * (clock / DAY_MINUTES) * 0.3,
     pickupTimes,
   };
@@ -331,19 +347,23 @@ export function assignError(
   }
 
   const next: Assignment = { ...a, jobIds: [...a.jobIds, job.id] };
-  const plan = evaluatePlan(next, s);
-  const jobsAfter = next.jobIds.map((id) => findJob(s, id));
-  for (let i = 0; i < jobsAfter.length; i++) {
+  return assignmentError(next, s);
+}
+
+/**
+ * 便全体の整合性（午前締切・時間予算）を検証する。
+ * 並べ替え・残業トグル・車両変更後のチェックに使う
+ */
+export function assignmentError(a: Assignment, s: GameState): string | null {
+  const plan = evaluatePlan(a, s);
+  const jobs = a.jobIds.map((id) => findJob(s, id));
+  for (let i = 0; i < jobs.length; i++) {
     const t = plan.pickupTimes[i];
-    if (
-      jobsAfter[i]?.deadline === "午前" &&
-      t !== undefined &&
-      t > MORNING_END
-    ) {
+    if (jobs[i]?.deadline === "午前" && t !== undefined && t > MORNING_END) {
       return "午前締切に間に合いません";
     }
   }
-  if (plan.totalMin > DAY_MINUTES) {
+  if (plan.totalMin > timeBudget(a)) {
     return "時間内に戻れません";
   }
   return null;

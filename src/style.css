@@ -572,6 +572,46 @@ button {
   font-size: 0.82rem;
 }
 
+.truck .ot {
+  display: block;
+  margin: 6px 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+}
+
+.truck .ot.on {
+  color: var(--amber);
+  font-weight: 700;
+}
+
+.truck .ot input {
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+
+.route .mv {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 0.6rem;
+  padding: 1px 4px;
+  line-height: 1.2;
+}
+
+.route .mv:hover:not(:disabled) {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+
+.route .mv:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
 .truck .risk {
   font-size: 0.8rem;
   color: var(--muted);
@@ -921,6 +961,42 @@ button {
 .titles .chip {
   font-size: 0.95rem;
   padding: 6px 16px;
+}
+
+.mute-btn {
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  padding: 3px 8px;
+  cursor: pointer;
+}
+
+.best-banner {
+  color: var(--safety);
+  font-weight: 900;
+  font-size: 1.1rem;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.best-line {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.chart-box {
+  max-width: 420px;
+  margin: 10px auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 10px 14px 4px;
+}
+
+.chart-box h3 {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
 .seed-note {

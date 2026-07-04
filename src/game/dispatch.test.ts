@@ -9,6 +9,7 @@ import {
 } from "../data";
 import {
   assignError,
+  assignmentError,
   delayChanceFor,
   evaluatePlan,
   pairError,
@@ -296,6 +297,78 @@ describe("evaluatePlan（時間・コンボ・利益）", () => {
       throw new Error("test setup");
     expect(suzukiLoad - 30 * 1.0).toBeCloseTo(24, 2); // 移動30 + 積込24
     expect(satoLoad - 30 * 0.85).toBeCloseTo(30, 2); // 移動25.5 + 積込30
+  });
+});
+
+describe("残業指示（overtime）", () => {
+  // 田中×4t で 北/南 を往復する 6 件ルート: 移動330 + 積込126 + 搬入80 = 536分
+  // 480分は超えるが 540分（残業）には収まる
+  const overtimeJobs = Array.from({ length: 6 }, (_, i) =>
+    makeJob({
+      id: `j${i}`,
+      weight: 0.5,
+      district: i % 2 === 0 ? "北区" : "南区",
+    }),
+  );
+
+  it("通常は時間超過でも、残業指示なら割当できる", () => {
+    const last = overtimeJobs[overtimeJobs.length - 1];
+    if (!last) throw new Error("test setup");
+    const s = makeState(overtimeJobs);
+    const base = assignment(
+      "drv-tanaka",
+      "veh-4t-1",
+      overtimeJobs.slice(0, -1).map((j) => j.id),
+    );
+    expect(assignError(last, base, s)).toMatch(/時間/);
+    expect(assignError(last, { ...base, overtime: true }, s)).toBeNull();
+  });
+
+  it("残業便の時間内訳と遅延ペナルティ +15%", () => {
+    const s = makeState(overtimeJobs);
+    const a = {
+      ...assignment(
+        "drv-tanaka",
+        "veh-4t-1",
+        overtimeJobs.map((j) => j.id),
+      ),
+      overtime: true,
+    };
+    const plan = evaluatePlan(a, s);
+    expect(plan.totalMin).toBeCloseTo(536, 1);
+    // 余裕 4 分（<10分: 0.45）+ 残業ペナルティ 0.15
+    expect(plan.delayChance).toBeCloseTo(0.6, 5);
+  });
+
+  it("delayChanceFor はペナルティを加算し、ベテランは合算後に半減", () => {
+    expect(delayChanceFor(120, false, 0.15)).toBeCloseTo(0.15, 5);
+    expect(delayChanceFor(120, true, 0.15)).toBeCloseTo(0.075, 5);
+    expect(delayChanceFor(20, false, 0.15)).toBeCloseTo(0.45, 5);
+  });
+});
+
+describe("assignmentError（便全体の検証・並べ替え用）", () => {
+  it("午前締切の案件を後ろに並べ替えると不可、先頭なら可", () => {
+    const fillers = Array.from({ length: 5 }, (_, i) =>
+      makeJob({ id: `f${i}`, weight: 0.5, district: "南区" }),
+    );
+    const morning = makeJob({
+      id: "jm",
+      weight: 0.5,
+      district: "北区",
+      deadline: "午前",
+    });
+    const s = makeState([...fillers, morning]);
+    const late = assignment("drv-sato", "veh-8t-1", [
+      ...fillers.map((f) => f.id),
+      "jm",
+    ]);
+    const early = assignment("drv-sato", "veh-8t-1", [
+      "jm",
+      ...fillers.map((f) => f.id),
+    ]);
+    expect(assignmentError(late, s)).toMatch(/午前/);
+    expect(assignmentError(early, s)).toBeNull();
   });
 });
 

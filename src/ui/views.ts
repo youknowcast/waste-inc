@@ -1,8 +1,15 @@
-import { DAY_MINUTES, TOTAL_DAYS, TRAIT_INFO, WASTE_INFO } from "../data";
+import {
+  DAY_MINUTES,
+  OVERTIME_MIN,
+  TOTAL_DAYS,
+  TRAIT_INFO,
+  WASTE_INFO,
+} from "../data";
 import { assignError, evaluatePlan, pairError } from "../game/dispatch";
 import { finalScore } from "../game/score";
 import type {
   Assignment,
+  DayLog,
   Driver,
   GameState,
   Job,
@@ -11,6 +18,7 @@ import type {
 } from "../game/types";
 import { avatar } from "./avatar";
 import { clock, minutes, moneyClass, pct, term, yen } from "./helpers";
+import { isMuted } from "./sound";
 
 const LOGO_SVG = `
 <svg class="title-logo" viewBox="0 0 360 168" role="img" aria-label="Waste Inc. ロゴ">
@@ -136,6 +144,7 @@ export function hud(s: GameState): string {
     <span class="rep"><small>${term("信用")}</small>
       <div class="bar"><i style="width:${s.reputation}%" class="${s.reputation < 30 ? "danger" : s.reputation < 55 ? "warn" : ""}"></i></div>
     </span>
+    <button class="mute-btn" data-action="toggle-mute" title="効果音の ON/OFF">${isMuted() ? "🔇" : "🔊"}</button>
   </header>`;
 }
 
@@ -269,6 +278,11 @@ function truckPanel(
     .join("");
   const noVehicle = `<option value="" ${a.vehicleId === "" ? "selected" : ""}>— 車両なし —</option>`;
 
+  const otToggle = `<label class="ot ${a.overtime ? "on" : ""}">
+    <input type="checkbox" data-action="toggle-overtime" data-driver="${a.driverId}" ${a.overtime ? "checked" : ""}/>
+    🌙 残業指示 <span class="term" data-tip="時間予算 +1h。ただし遅延確率 +15%、日給 1.5 倍">(+1h／遅延+15%／日給1.5倍)</span>
+  </label>`;
+
   let body = "";
   if (vehicle && plan) {
     const weight = a.jobIds.reduce(
@@ -277,7 +291,8 @@ function truckPanel(
     );
     const loadCls =
       plan.loadRate > 1 ? "danger" : plan.loadRate >= 0.9 ? "" : "warn";
-    const timeRate = plan.totalMin / DAY_MINUTES;
+    const budget = DAY_MINUTES + (a.overtime ? OVERTIME_MIN : 0);
+    const timeRate = plan.totalMin / budget;
     const timeCls = timeRate > 0.98 ? "danger" : timeRate > 0.85 ? "warn" : "";
 
     const route = a.jobIds
@@ -285,8 +300,13 @@ function truckPanel(
         const job = s.jobs.find((j) => j.id === id);
         if (!job) return "";
         const t = plan.pickupTimes[i];
+        const mv =
+          a.jobIds.length > 1
+            ? `<button class="mv" data-action="move-job" data-driver="${a.driverId}" data-job="${id}" data-dir="up" ${i === 0 ? "disabled" : ""}>▲</button>
+             <button class="mv" data-action="move-job" data-driver="${a.driverId}" data-job="${id}" data-dir="down" ${i === a.jobIds.length - 1 ? "disabled" : ""}>▼</button>`
+            : "";
         return `<li><span class="n">${i + 1}</span>${WASTE_INFO[job.waste].emoji} ${job.district} ${job.weight}t
-          <span class="t">${t !== undefined ? clock(t) : ""}</span>
+          <span class="t">${t !== undefined ? clock(t) : ""}</span>${mv}
           <button class="x" data-action="unassign-job" data-driver="${a.driverId}" data-job="${id}">✕</button></li>`;
       })
       .join("");
@@ -315,11 +335,12 @@ function truckPanel(
         <span>積載 ${weight.toFixed(1)} / ${vehicle.capacity.toFixed(1)}t（${pct(plan.loadRate)}）
           <div class="bar"><i class="${loadCls}" style="width:${Math.min(100, plan.loadRate * 100)}%"></i></div>
         </span>
-        <span>時間 ${minutes(plan.totalMin)} / 8h（帰着 ${clock(plan.totalMin)}）
+        <span>時間 ${minutes(plan.totalMin)} / ${a.overtime ? 9 : 8}h（帰着 ${clock(plan.totalMin)}）
           <div class="bar"><i class="${timeCls}" style="width:${Math.min(100, timeRate * 100)}%"></i></div>
         </span>
       </div>
       <ul class="route">${route}${siteLine}</ul>
+      ${otToggle}
       <div class="combo-chips">${combos}</div>
       <div class="risk">遅延 <span class="${delayCls}">${pct(plan.delayChance)}</span> ／ 故障 <span class="${brkCls}">${pct(plan.breakdownChance)}</span>
         ／ 処分費 ${yen(plan.disposalCost)}</div>
@@ -488,7 +509,40 @@ export function investView(s: GameState, bought: Set<string>): string {
   </div>`;
 }
 
-export function gameoverView(s: GameState): string {
+export interface BestInfo {
+  prev: { score: number; rank: string } | null;
+  isNew: boolean;
+}
+
+/** 日別収支のバーチャート */
+function profitChart(log: DayLog[]): string {
+  if (log.length === 0) return "";
+  const w = 380;
+  const h = 112;
+  const baseline = 52;
+  const amp = 38;
+  const maxAbs = Math.max(...log.map((d) => Math.abs(d.profit)), 1);
+  const barW = Math.min(28, (w - 20) / log.length - 8);
+  const bars = log
+    .map((d, i) => {
+      const x = 14 + i * ((w - 20) / log.length);
+      const bh = Math.max(2, (Math.abs(d.profit) / maxAbs) * amp);
+      const y = d.profit >= 0 ? baseline - bh : baseline;
+      const color = d.profit >= 0 ? "var(--green)" : "var(--red)";
+      return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="2" fill="${color}"/>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${h - 6}" text-anchor="middle" font-size="9" fill="var(--muted)">${d.day}</text>`;
+    })
+    .join("");
+  return `<div class="chart-box">
+    <h3>日別収支</h3>
+    <svg viewBox="0 0 ${w} ${h}" role="img" aria-label="日別収支グラフ">
+      <line x1="10" y1="${baseline}" x2="${w - 10}" y2="${baseline}" stroke="var(--line)" stroke-width="1"/>
+      ${bars}
+    </svg>
+  </div>`;
+}
+
+export function gameoverView(s: GameState, best: BestInfo | null): string {
   const r = finalScore(s);
   const rows = r.breakdown
     .map((row) => `<tr><td>${row.label}</td><td>${yen(row.value)}</td></tr>`)
@@ -498,15 +552,22 @@ export function gameoverView(s: GameState): string {
     .join("");
   const avgLoad =
     s.stats.tripCount > 0 ? s.stats.loadRateSum / s.stats.tripCount : 0;
+  const bestLine = best
+    ? best.isNew
+      ? `<p class="best-banner">🎉 自己ベスト更新！${best.prev ? `（これまで: ${yen(best.prev.score)} / ${best.prev.rank}）` : ""}</p>`
+      : `<p class="best-line">自己ベスト: ${yen(best.prev?.score ?? 0)}（${best.prev?.rank ?? "-"}）</p>`
+    : "";
   return `<div class="gameover">
     <div class="stripe"></div>
     <h2>10営業日の結果</h2>
     <div class="rank-letter rank-${r.rank}">${r.rank}</div>
     <p style="color:var(--muted)">配車ランク</p>
+    ${bestLine}
     <table class="score-table">
       ${rows}
       <tr class="total"><td>総合スコア</td><td>${yen(r.score)}</td></tr>
     </table>
+    ${profitChart(s.log)}
     <div class="titles">${titles}</div>
     <p style="color:var(--muted);font-size:0.9rem">
       完了 ${s.stats.jobsCompleted} 件 ／ 失敗 ${s.stats.jobsFailed} 件 ／
@@ -521,6 +582,7 @@ export function render(
   s: GameState,
   activeDriverId: string,
   bought: Set<string>,
+  best: BestInfo | null,
 ): string {
   switch (s.phase) {
     case "title":
@@ -536,6 +598,6 @@ export function render(
     case "invest":
       return investView(s, bought);
     case "gameover":
-      return gameoverView(s);
+      return gameoverView(s, best);
   }
 }

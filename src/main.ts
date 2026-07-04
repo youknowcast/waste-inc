@@ -8,12 +8,19 @@ import {
   TOTAL_DAYS,
 } from "./data";
 import { generateDay } from "./game/daygen";
-import { assignError, findJob, pairError } from "./game/dispatch";
+import {
+  assignError,
+  assignmentError,
+  findJob,
+  pairError,
+} from "./game/dispatch";
 import { applyInvest, investOptions } from "./game/invest";
 import { resolveDay } from "./game/resolve";
 import { createRng, type Rng } from "./game/rng";
+import { finalScore } from "./game/score";
 import type { GameState } from "./game/types";
-import { render } from "./ui/views";
+import { sfx, toggleMuted } from "./ui/sound";
+import { type BestInfo, render } from "./ui/views";
 
 const app = document.querySelector<HTMLDivElement>("#app");
 if (!app) throw new Error("#app not found");
@@ -22,6 +29,8 @@ let state: GameState = freshState(0);
 let rng: Rng = createRng(0);
 let activeDriverId = "";
 const bought = new Set<string>();
+let bestInfo: BestInfo | null = null;
+const BEST_KEY = "waste-inc-best";
 
 function freshState(seed: number): GameState {
   return {
@@ -145,8 +154,20 @@ function depart(): void {
   const wait = activeTrips === 0 ? 1200 : 2200 + activeTrips * 450;
   window.setTimeout(() => {
     if (state.phase !== "departing") return;
-    state = resolveDay(state, rng).state;
+    const { state: next, trips } = resolveDay(state, rng);
+    state = next;
     renderApp();
+    // 結果カードの順次公開に合わせて効果音を鳴らす
+    trips.forEach((t, i) => {
+      window.setTimeout(
+        () => {
+          if (t.brokeDown) sfx.tripBreak();
+          else if (t.delayed) sfx.tripDelay();
+          else sfx.tripGood();
+        },
+        (0.3 + i * 0.7) * 1000,
+      );
+    });
   }, wait);
 }
 
@@ -171,13 +192,67 @@ function nextDay(): void {
   beginDay();
 }
 
+function moveJob(driverId: string, jobId: string, dir: string): void {
+  const a = state.assignments.find((x) => x.driverId === driverId);
+  if (!a) return;
+  const i = a.jobIds.indexOf(jobId);
+  const j = dir === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= a.jobIds.length) return;
+  const jobIds = [...a.jobIds];
+  const [tmp] = jobIds.splice(i, 1);
+  if (tmp === undefined) return;
+  jobIds.splice(j, 0, tmp);
+  const next = { ...a, jobIds };
+  // 並べ替えで締切・時間制約が壊れる場合は適用しない
+  if (assignmentError(next, state)) return;
+  state = {
+    ...state,
+    assignments: state.assignments.map((x) => (x === a ? next : x)),
+  };
+  activeDriverId = driverId;
+}
+
+function toggleOvertime(driverId: string): void {
+  const a = state.assignments.find((x) => x.driverId === driverId);
+  if (!a) return;
+  const next = { ...a, overtime: !a.overtime };
+  // 残業解除で時間オーバーになるなら解除できない
+  if (!next.overtime && assignmentError(next, state)) return;
+  state = {
+    ...state,
+    assignments: state.assignments.map((x) => (x === a ? next : x)),
+  };
+  activeDriverId = driverId;
+}
+
 function finish(): void {
+  const result = finalScore(state);
+  let prev: BestInfo["prev"] = null;
+  try {
+    prev = JSON.parse(localStorage.getItem(BEST_KEY) ?? "null");
+  } catch {
+    prev = null;
+  }
+  const isNew = !prev || result.score > prev.score;
+  if (isNew) {
+    try {
+      localStorage.setItem(
+        BEST_KEY,
+        JSON.stringify({ score: result.score, rank: result.rank }),
+      );
+    } catch {
+      // localStorage が使えない環境では保存しない
+    }
+  }
+  bestInfo = { prev, isNew };
   state = { ...state, phase: "gameover" };
+  window.setTimeout(() => sfx.fanfare(result.rank), 500);
+  if (isNew && prev) window.setTimeout(() => sfx.newBest(), 1300);
 }
 
 function renderApp(): void {
   if (!app) return;
-  app.innerHTML = render(state, activeDriverId, bought);
+  app.innerHTML = render(state, activeDriverId, bought, bestInfo);
 }
 
 app.addEventListener("click", (e) => {
@@ -189,30 +264,54 @@ app.addEventListener("click", (e) => {
   if (action === "set-vehicle") return; // change イベントで処理
   switch (action) {
     case "start":
+      sfx.depart();
       startRun();
       break;
     case "to-dispatch":
+      sfx.select();
       toDispatch();
       break;
     case "select-truck":
+      sfx.select();
       activeDriverId = target.dataset.driver ?? activeDriverId;
       break;
     case "assign-job":
+      sfx.assign();
       assignJob(target.dataset.job ?? "");
       break;
     case "unassign-job":
+      sfx.unassign();
       unassignJob(target.dataset.driver ?? "", target.dataset.job ?? "");
       break;
+    case "move-job":
+      sfx.select();
+      moveJob(
+        target.dataset.driver ?? "",
+        target.dataset.job ?? "",
+        target.dataset.dir ?? "up",
+      );
+      break;
+    case "toggle-overtime":
+      sfx.select();
+      toggleOvertime(target.dataset.driver ?? "");
+      break;
+    case "toggle-mute":
+      toggleMuted();
+      break;
     case "depart":
+      sfx.depart();
       depart();
       break;
     case "to-invest":
+      sfx.select();
       toInvest();
       break;
     case "buy":
+      sfx.buy();
       buy(target.dataset.opt ?? "");
       break;
     case "next-day": {
+      sfx.select();
       if (state.day >= TOTAL_DAYS) finish();
       else nextDay();
       break;
@@ -221,6 +320,8 @@ app.addEventListener("click", (e) => {
       finish();
       break;
     case "replay":
+      sfx.select();
+      bestInfo = null;
       state = freshState(0);
       break;
     default:

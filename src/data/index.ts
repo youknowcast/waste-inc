@@ -9,6 +9,9 @@ import type {
 
 export const TOTAL_DAYS = 10;
 export const DAY_MINUTES = 480;
+export const OVERTIME_MIN = 60;
+export const OVERTIME_DELAY_PENALTY = 0.15;
+export const OVERTIME_WAGE_MULT = 1.5;
 export const LOAD_MIN = 30;
 export const MONEY_START = 200_000;
 export const REP_START = 50;

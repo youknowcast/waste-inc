@@ -1,3 +1,4 @@
+import { OVERTIME_WAGE_MULT } from "../data";
 import { evaluatePlan, findJob } from "./dispatch";
 import type { Rng } from "./rng";
 import type { GameState, TripResult } from "./types";
@@ -141,10 +142,17 @@ export function resolveDay(
     stats.perfectDays++;
   }
 
-  // 人件費（出勤者全員）
+  // 人件費（出勤者全員）。残業指示のドライバーは割増
+  const overtimeDrivers = new Set(
+    active.filter((a) => a.overtime).map((a) => a.driverId),
+  );
   const wages = s.drivers
     .filter((d) => !d.absent)
-    .reduce((sum, d) => sum + d.wage, 0);
+    .reduce(
+      (sum, d) =>
+        sum + d.wage * (overtimeDrivers.has(d.id) ? OVERTIME_WAGE_MULT : 1),
+      0,
+    );
   money -= wages;
 
   const dayProfit = money - s.money;
