@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
   DAY_MINUTES,
-  MONEY_START,
-  REP_START,
   initialDrivers,
   initialSites,
   initialVehicles,
+  MONEY_START,
+  REP_START,
 } from "../data";
 import {
   assignError,
@@ -102,7 +102,9 @@ describe("assignError（担当不可）", () => {
   it("資格持ちなら特管を割り当てられる", () => {
     const job = makeJob({ id: "j1", waste: "特管", weight: 1.0 });
     const s = makeState([job]);
-    expect(assignError(job, assignment("drv-suzuki", "veh-4t-1"), s)).toBeNull();
+    expect(
+      assignError(job, assignment("drv-suzuki", "veh-4t-1"), s),
+    ).toBeNull();
   });
 
   it("新人に重要顧客案件は割り当てられない", () => {
@@ -282,7 +284,10 @@ describe("evaluatePlan（時間・コンボ・利益）", () => {
     const j1 = makeJob({ id: "j1", weight: 1.0 });
     const s = makeState([j1]);
     // 鈴木=朝型: 積込 30*0.8=24。田中=積込みが速い: 30*0.7=21。佐藤: 30
-    const suzuki = evaluatePlan(assignment("drv-suzuki", "veh-4t-1", ["j1"]), s);
+    const suzuki = evaluatePlan(
+      assignment("drv-suzuki", "veh-4t-1", ["j1"]),
+      s,
+    );
     const sato = evaluatePlan(assignment("drv-sato", "veh-4t-1", ["j1"]), s);
     // 佐藤は長距離向きなので移動を除いた積込時間で比較する
     const suzukiLoad = suzuki.pickupTimes[0];

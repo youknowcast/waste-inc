@@ -175,13 +175,19 @@ function detectCombos(
   // まとめ搬入: 処分場1カ所に2件以上 → 処分費 -30%
   if (sitePlan.sites.length === 1 && jobs.length >= 2 && sitePlan.rawCost > 0) {
     const saving = Math.round(sitePlan.rawCost * 0.3);
-    combos.push({ id: "まとめ搬入", label: "まとめ搬入 処分費-30%", bonus: saving });
+    combos.push({
+      id: "まとめ搬入",
+      label: "まとめ搬入 処分費-30%",
+      bonus: saving,
+    });
     disposalDiscount = saving;
   }
 
   // 混載相性: 相性の良い品目ペアが揃っていれば総報酬 +10%
   const wasteSet = new Set(jobs.map((j) => j.waste));
-  const hasGoodMix = GOOD_MIX.some(([a, b]) => wasteSet.has(a) && wasteSet.has(b));
+  const hasGoodMix = GOOD_MIX.some(
+    ([a, b]) => wasteSet.has(a) && wasteSet.has(b),
+  );
   const gross = jobs.reduce((sum, j) => sum + j.reward, 0);
   if (hasGoodMix) {
     const bonus = Math.round(gross * 0.1);
@@ -329,7 +335,11 @@ export function assignError(
   const jobsAfter = next.jobIds.map((id) => findJob(s, id));
   for (let i = 0; i < jobsAfter.length; i++) {
     const t = plan.pickupTimes[i];
-    if (jobsAfter[i]?.deadline === "午前" && t !== undefined && t > MORNING_END) {
+    if (
+      jobsAfter[i]?.deadline === "午前" &&
+      t !== undefined &&
+      t > MORNING_END
+    ) {
       return "午前締切に間に合いません";
     }
   }

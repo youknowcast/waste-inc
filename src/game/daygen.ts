@@ -151,7 +151,11 @@ function failSafe(s: GameState, rng: Rng): DaySetup {
     condition: { weather: "晴れ", trafficDistrict: null, events: [] },
     drivers: s.drivers.map((d) => ({ ...d, absent: false })),
     vehicles: s.vehicles.map((v) => ({ ...v })),
-    sites: s.sites.map((site) => ({ ...site, closed: false, congested: false })),
+    sites: s.sites.map((site) => ({
+      ...site,
+      closed: false,
+      congested: false,
+    })),
   };
 }
 

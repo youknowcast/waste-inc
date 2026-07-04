@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  MONEY_START,
-  REP_START,
   initialDrivers,
   initialSites,
   initialVehicles,
+  MONEY_START,
+  REP_START,
 } from "../data";
 import { generateDay } from "./daygen";
 import { assignError, pairError } from "./dispatch";
