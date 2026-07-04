@@ -215,9 +215,23 @@ export interface ScoreRow {
 
 export type Rank = "C" | "B" | "A" | "S";
 
+export interface TitleStatus {
+  name: string;
+  /** 達成条件の説明 */
+  condition: string;
+  achieved: boolean;
+  /** プレイヤーの実績値（表示用） */
+  actual: string;
+}
+
 export interface FinalScore {
   score: number;
   rank: Rank;
+  /** ベース称号＋達成した実績称号 */
   titles: string[];
+  /** ランク連動のベース称号 */
+  baseTitle: string;
+  /** 実績称号の達成状況（未達も含む） */
+  achievements: TitleStatus[];
   breakdown: ScoreRow[];
 }

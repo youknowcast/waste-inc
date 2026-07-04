@@ -999,6 +999,46 @@ button {
   color: var(--muted);
 }
 
+.achievement-box {
+  max-width: 480px;
+  margin: 6px auto 14px;
+  text-align: left;
+}
+
+.achievement-box summary {
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: center;
+  list-style-position: inside;
+}
+
+.achievement-box summary:hover {
+  color: var(--amber);
+}
+
+.achievement-table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.achievement-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.achievement-table tr.got td {
+  color: var(--text);
+}
+
+.achievement-table tr.got td:nth-child(2) {
+  color: var(--green);
+  font-weight: 700;
+}
+
 .seed-note {
   margin-top: 28px;
   color: var(--muted);

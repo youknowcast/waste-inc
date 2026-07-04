@@ -552,8 +552,24 @@ export function gameoverView(s: GameState, best: BestInfo | null): string {
   const rows = r.breakdown
     .map((row) => `<tr><td>${row.label}</td><td>${yen(row.value)}</td></tr>`)
     .join("");
-  const titles = r.titles
-    .map((t) => `<span class="chip chip-amber">🏅 ${t}</span>`)
+  const titles = [
+    `<span class="chip chip-amber">🏅 ${r.baseTitle}</span>`,
+    ...r.achievements
+      .filter((a) => a.achieved)
+      .map(
+        (a) =>
+          `<span class="chip chip-green term" data-tip="${a.condition}">🏆 ${a.name}</span>`,
+      ),
+  ].join("");
+  const achievementRows = r.achievements
+    .map(
+      (a) => `<tr class="${a.achieved ? "got" : ""}">
+        <td>${a.achieved ? "✅" : "—"}</td>
+        <td>${a.name}</td>
+        <td>${a.condition}</td>
+        <td>${a.actual}</td>
+      </tr>`,
+    )
     .join("");
   const avgLoad =
     s.stats.tripCount > 0 ? s.stats.loadRateSum / s.stats.tripCount : 0;
@@ -574,6 +590,10 @@ export function gameoverView(s: GameState, best: BestInfo | null): string {
     </table>
     ${profitChart(s.log)}
     <div class="titles">${titles}</div>
+    <details class="achievement-box">
+      <summary>🏆 実績称号の条件を見る</summary>
+      <table class="achievement-table">${achievementRows}</table>
+    </details>
     <p style="color:var(--muted);font-size:0.9rem">
       完了 ${s.stats.jobsCompleted} 件 ／ 失敗 ${s.stats.jobsFailed} 件 ／
       平均${term("積載率")} ${pct(avgLoad)} ／ 遅延 ${s.stats.delays} 回 ／ 故障 ${s.stats.breakdowns} 回

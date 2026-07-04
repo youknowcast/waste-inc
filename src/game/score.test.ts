@@ -83,17 +83,55 @@ describe("finalScore", () => {
     ).not.toContain("配車の神");
   });
 
-  it("該当なしなら「新米配車係」", () => {
+  it("ベース称号はランクに連動する（S でも新米にならない）", () => {
+    const mk = (profit: number) =>
+      finalScore(
+        stateWithStats(
+          {
+            totalProfit: profit,
+            totalCombos: 0,
+            loadRateSum: 0,
+            tripCount: 0,
+            delays: 3,
+            breakdowns: 1,
+            perfectDays: 0,
+          },
+          { reputation: 0, money: 0 },
+        ),
+      );
+    expect(mk(1_200_000).titles).toContain("カリスマ配車係");
+    expect(mk(800_000).titles).toContain("一人前の配車係");
+    expect(mk(450_000).titles).toContain("駆け出し配車係");
+    expect(mk(100_000).titles).toEqual(["新米配車係"]);
+  });
+
+  it("実績称号は達成状況・条件・実績値つきで全件返る", () => {
     const r = finalScore(
-      stateWithStats({
-        delays: 3,
-        breakdowns: 1,
-        totalCombos: 0,
-        loadRateSum: 4,
-        tripCount: 10,
-        perfectDays: 0,
-      }),
+      stateWithStats(
+        {
+          delays: 0,
+          breakdowns: 0,
+          totalCombos: 32,
+          loadRateSum: 8.6,
+          tripCount: 10,
+          perfectDays: 2,
+        },
+        { money: 500_000 },
+      ),
     );
-    expect(r.titles).toEqual(["新米配車係"]);
+    expect(r.achievements).toHaveLength(5);
+    const god = r.achievements.find((a) => a.name === "配車の神");
+    expect(god?.achieved).toBe(false);
+    expect(god?.condition).toContain("50");
+    expect(god?.actual).toContain("32");
+    const safety = r.achievements.find((a) => a.name === "安全第一");
+    expect(safety?.achieved).toBe(true);
+    const oni = r.achievements.find((a) => a.name === "積載率の鬼");
+    expect(oni?.achieved).toBe(true);
+    expect(oni?.actual).toContain("86");
+    // 達成済みの実績称号は titles にも入る
+    expect(r.titles).toContain("安全第一");
+    expect(r.titles).toContain("積載率の鬼");
+    expect(r.titles).not.toContain("配車の神");
   });
 });
