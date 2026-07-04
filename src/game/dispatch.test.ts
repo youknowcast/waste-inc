@@ -300,6 +300,61 @@ describe("evaluatePlan（時間・コンボ・利益）", () => {
   });
 });
 
+describe("時間を食う案件条件（遠方・手積み）", () => {
+  it("遠方案件は到着・出発の移動に +50 分ずつかかる", () => {
+    const near = makeJob({ id: "jn", weight: 2.0 });
+    const far = makeJob({ id: "jf", weight: 2.0, flags: ["遠方"] });
+    const s = makeState([near, far]);
+    const nearPlan = evaluatePlan(
+      assignment("drv-sato", "veh-4t-1", ["jn"]),
+      s,
+    );
+    const farPlan = evaluatePlan(assignment("drv-sato", "veh-4t-1", ["jf"]), s);
+    // 佐藤=長距離向き 0.85: 到着 +50*0.85=42.5、処分場への出発 +50*0.85=42.5
+    expect(farPlan.totalMin - nearPlan.totalMin).toBeCloseTo(85, 1);
+  });
+
+  it("手積み案件は積込が 75 分かかる（積込みが速いで短縮可）", () => {
+    const hand = makeJob({ id: "jh", weight: 1.0, flags: ["手積み"] });
+    const s = makeState([hand]);
+    // 佐藤（特性なし相当の積込）: 75分
+    const sato = evaluatePlan(assignment("drv-sato", "veh-4t-1", ["jh"]), s);
+    const satoLoad = sato.pickupTimes[0];
+    if (satoLoad === undefined) throw new Error("test setup");
+    expect(satoLoad - 30 * 0.85).toBeCloseTo(75, 1);
+    // 田中（積込みが速い）: 75*0.7=52.5分
+    const tanaka = evaluatePlan(
+      assignment("drv-tanaka", "veh-4t-1", ["jh"]),
+      s,
+    );
+    const tanakaLoad = tanaka.pickupTimes[0];
+    if (tanakaLoad === undefined) throw new Error("test setup");
+    expect(tanakaLoad - 30).toBeCloseTo(52.5, 1);
+  });
+
+  it("特性一致コンボ: 長距離向き×遠方・積込みが速い×手積み", () => {
+    const far = makeJob({ id: "jf", weight: 2.0, flags: ["遠方"] });
+    const hand = makeJob({ id: "jh", weight: 1.0, flags: ["手積み"] });
+    const s = makeState([far, hand]);
+    // 佐藤=長距離向き
+    const farPlan = evaluatePlan(assignment("drv-sato", "veh-4t-1", ["jf"]), s);
+    expect(
+      farPlan.combos.filter((c) => c.id === "特性一致").length,
+    ).toBeGreaterThanOrEqual(1);
+    // 田中=積込みが速い
+    const handPlan = evaluatePlan(
+      assignment("drv-tanaka", "veh-4t-1", ["jh"]),
+      s,
+    );
+    expect(
+      handPlan.combos.filter((c) => c.id === "特性一致").length,
+    ).toBeGreaterThanOrEqual(1);
+    // 鈴木は長距離向きでも積込みが速いでもない → 特性一致なし
+    const none = evaluatePlan(assignment("drv-suzuki", "veh-4t-1", ["jf"]), s);
+    expect(none.combos.filter((c) => c.id === "特性一致").length).toBe(0);
+  });
+});
+
 describe("残業指示（overtime）", () => {
   // 田中×4t で 北/南 を往復する 6 件ルート: 移動330 + 積込126 + 搬入80 = 536分
   // 480分は超えるが 540分（残業）には収まる

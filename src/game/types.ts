@@ -8,7 +8,7 @@ export type WasteType =
 
 export type District = "北区" | "南区" | "東区" | "西区" | "中央区";
 
-export type JobFlag = "急ぎ" | "大口" | "重要顧客";
+export type JobFlag = "急ぎ" | "大口" | "重要顧客" | "遠方" | "手積み";
 
 export type Deadline = "午前" | "終日";
 

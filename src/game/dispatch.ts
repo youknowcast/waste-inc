@@ -1,7 +1,9 @@
 import {
   DAY_MINUTES,
   DEPOT_DISTRICT,
+  FAR_EXTRA_MIN,
   GOOD_MIX,
+  HAND_LOAD_MIN,
   LOAD_MIN,
   OVERTIME_DELAY_PENALTY,
   OVERTIME_MIN,
@@ -123,16 +125,6 @@ function subsets<T>(arr: T[], size: number): T[][] {
   return out;
 }
 
-function travelTime(
-  from: District,
-  to: District,
-  s: GameState,
-  vehicle: Vehicle,
-  driver: Driver,
-): number {
-  return legTime(TRAVEL[from][to], to, s, vehicle, driver);
-}
-
 /** 移動係数（天候・渋滞・車速・ドライバー特性）を距離（分）に適用する */
 function legTime(
   baseMin: number,
@@ -149,8 +141,8 @@ function legTime(
   return t;
 }
 
-function loadTime(driver: Driver, clock: number): number {
-  let t = LOAD_MIN;
+function loadTime(driver: Driver, clock: number, job: Job): number {
+  let t = job.flags.includes("手積み") ? HAND_LOAD_MIN : LOAD_MIN;
   if (driver.traits.includes("積込みが速い")) t *= 0.7;
   if (driver.traits.includes("朝型") && clock < MORNING_END) t *= 0.8;
   return t;
@@ -214,14 +206,30 @@ function detectCombos(
     rewardBonus += bonus;
   }
 
-  // 特性一致: 朝型ドライバー × 午前締切案件 → 対象案件報酬 +10%
-  if (driver.traits.includes("朝型")) {
-    const morningReward = jobs
-      .filter((j) => j.deadline === "午前")
-      .reduce((sum, j) => sum + j.reward, 0);
-    if (morningReward > 0) {
-      const bonus = Math.round(morningReward * 0.1);
-      combos.push({ id: "特性一致", label: "朝型×午前締切 +10%", bonus });
+  // 特性一致: ドライバー特性が活きる案件 → 対象案件報酬 +10%
+  const traitMatches: [boolean, (j: Job) => boolean, string][] = [
+    [
+      driver.traits.includes("朝型"),
+      (j) => j.deadline === "午前",
+      "朝型×午前締切",
+    ],
+    [
+      driver.traits.includes("長距離向き"),
+      (j) => j.flags.includes("遠方"),
+      "長距離×遠方",
+    ],
+    [
+      driver.traits.includes("積込みが速い"),
+      (j) => j.flags.includes("手積み"),
+      "積込みが速い×手積み",
+    ],
+  ];
+  for (const [hasTrait, match, label] of traitMatches) {
+    if (!hasTrait) continue;
+    const matched = jobs.filter(match).reduce((sum, j) => sum + j.reward, 0);
+    if (matched > 0) {
+      const bonus = Math.round(matched * 0.1);
+      combos.push({ id: "特性一致", label: `${label} +10%`, bonus });
       rewardBonus += bonus;
     }
   }
@@ -252,11 +260,22 @@ export function evaluatePlan(a: Assignment, s: GameState): PlanEval {
 
   let clock = 0;
   let here: District = DEPOT_DISTRICT;
+  // 遠方案件は現場が奥まっているため、到着・出発の各レグに時間が加算される
+  let hereIsFar = false;
   const pickupTimes: number[] = [];
   for (const job of jobs) {
-    clock += travelTime(here, job.district, s, vehicle, driver);
+    const far = job.flags.includes("遠方");
+    const extra = (hereIsFar ? FAR_EXTRA_MIN : 0) + (far ? FAR_EXTRA_MIN : 0);
+    clock += legTime(
+      TRAVEL[here][job.district] + extra,
+      job.district,
+      s,
+      vehicle,
+      driver,
+    );
     here = job.district;
-    clock += loadTime(driver, clock);
+    hereIsFar = far;
+    clock += loadTime(driver, clock, job);
     pickupTimes.push(clock);
   }
 
@@ -267,8 +286,10 @@ export function evaluatePlan(a: Assignment, s: GameState): PlanEval {
   // 受入先なしは assignError で弾かれる前提。評価上は時間∞相当にせずコスト0で返す
   const sites = sitePlan?.sites ?? [];
   for (const site of sites) {
-    clock += legTime(site.travelMin[here], null, s, vehicle, driver);
+    const extra = hereIsFar ? FAR_EXTRA_MIN : 0;
+    clock += legTime(site.travelMin[here] + extra, null, s, vehicle, driver);
     clock += site.entryMin + (site.congested ? 15 : 0);
+    hereIsFar = false;
   }
 
   const totalWeight = jobs.reduce((sum, j) => sum + j.weight, 0);

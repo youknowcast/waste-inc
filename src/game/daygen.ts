@@ -59,6 +59,8 @@ function makeJob(
   if (flagRoll < 0.15) flags = ["急ぎ"];
   else if (flagRoll < 0.27) flags = ["大口"];
   else if (flagRoll < 0.27 + vipChance) flags = ["重要顧客"];
+  else if (flagRoll < 0.39 + vipChance) flags = ["遠方"];
+  else if (flagRoll < 0.51 + vipChance) flags = ["手積み"];
 
   let weight = info.weightMin + rng.next() * (info.weightMax - info.weightMin);
   if (flags.includes("大口")) weight *= 1.6;
@@ -68,6 +70,8 @@ function makeJob(
   if (waste === "金属くず") rate *= scrapFactor;
   if (flags.includes("急ぎ")) rate *= 1.3;
   if (flags.includes("重要顧客")) rate *= 1.15;
+  if (flags.includes("遠方")) rate *= 1.5;
+  if (flags.includes("手積み")) rate *= 1.35;
   const reward = Math.round((weight * rate) / 500) * 500;
 
   const deadline = flags.includes("急ぎ") || rng.chance(0.22) ? "午前" : "終日";

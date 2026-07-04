@@ -12,6 +12,10 @@ export const DAY_MINUTES = 480;
 export const OVERTIME_MIN = 60;
 export const OVERTIME_DELAY_PENALTY = 0.15;
 export const OVERTIME_WAGE_MULT = 1.5;
+/** 遠方案件: 到着・出発の各移動レグに加算される時間（分） */
+export const FAR_EXTRA_MIN = 50;
+/** 手積み案件の基本積込時間（分）。通常は LOAD_MIN */
+export const HAND_LOAD_MIN = 75;
 export const LOAD_MIN = 30;
 export const MONEY_START = 200_000;
 export const REP_START = 50;
@@ -226,4 +230,7 @@ export const TERMS: Record<string, string> = {
   スケール: "処分場入口の計量器。混雑すると計量待ちの列ができる",
   積載率: "最大積載量に対する実際の積載量の割合。高いほど美しい配車",
   混載: "複数の廃棄物を一台に積むこと。相性の悪い組み合わせは不可",
+  遠方: "郊外の現場。行き帰りの移動に各 +50 分かかるが報酬は 1.5 倍。長距離向きドライバーと好相性",
+  手積み:
+    "重機が入らず手作業で積み込む現場。積込 75 分かかるが報酬は 1.35 倍。積込みが速いドライバーと好相性",
 };

@@ -1,6 +1,7 @@
 import {
   DAY_MINUTES,
   OVERTIME_MIN,
+  TERMS,
   TOTAL_DAYS,
   TRAIT_INFO,
   WASTE_INFO,
@@ -126,6 +127,10 @@ function driverChips(d: Driver): string {
 function flagChip(f: string): string {
   if (f === "重要顧客") return `<span class="chip chip-red">👑 ${f}</span>`;
   if (f === "急ぎ") return `<span class="chip chip-amber">⏰ ${f}</span>`;
+  if (f === "遠方")
+    return `<span class="chip chip-blue term" data-tip="${TERMS.遠方}">🏔️ ${f}</span>`;
+  if (f === "手積み")
+    return `<span class="chip chip-amber term" data-tip="${TERMS.手積み}">🧤 ${f}</span>`;
   return `<span class="chip chip-blue">📦 ${f}</span>`;
 }
 
