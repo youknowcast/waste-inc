@@ -59,6 +59,11 @@ function freshState(seed: number): GameState {
       jobsCompleted: 0,
       jobsFailed: 0,
       perfectDays: 0,
+      hazmatDone: 0,
+      vipDone: 0,
+      overtimeTrips: 0,
+      investCount: 0,
+      stormCleanDays: 0,
     },
   };
 }

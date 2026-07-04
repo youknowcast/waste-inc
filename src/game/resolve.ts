@@ -96,9 +96,14 @@ export function resolveDay(
       for (const j of jobs) completedIds.add(j.id);
     }
 
-    // 重要顧客の完了ボーナス
+    if (a.overtime) stats.overtimeTrips++;
+
+    // 完了案件の実績カウントと重要顧客ボーナス
     for (const j of jobs) {
-      if (completedIds.has(j.id) && j.flags.includes("重要顧客")) {
+      if (!completedIds.has(j.id)) continue;
+      if (j.waste === "特管") stats.hazmatDone++;
+      if (j.flags.includes("重要顧客")) {
+        stats.vipDone++;
         repDelta += 3;
         events.push(`${j.client}（重要顧客）が満足。信用 +3`);
       }
@@ -137,9 +142,16 @@ export function resolveDay(
   // 全件消化 & 遅延なしのパーフェクトデー
   const allDone =
     s.jobs.length > 0 && s.jobs.every((j) => completedIds.has(j.id));
-  if (allDone && !anyDelay && stats.breakdowns === s.stats.breakdowns) {
+  const noIncident = !anyDelay && stats.breakdowns === s.stats.breakdowns;
+  if (allDone && noIncident) {
     rep += 6;
     stats.perfectDays++;
+  }
+
+  // 悪天候の日を無事故で乗り切った
+  const stormy = s.condition.weather === "雨" || s.condition.weather === "台風";
+  if (stormy && active.length > 0 && noIncident) {
+    stats.stormCleanDays++;
   }
 
   // 人件費（出勤者全員）。残業指示のドライバーは割増

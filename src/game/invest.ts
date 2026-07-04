@@ -171,7 +171,11 @@ export function applyInvest(s: GameState, opt: InvestOption): GameState {
   if (s.money < opt.cost) {
     throw new Error(`資金不足: ${opt.label}`);
   }
-  const next: GameState = { ...s, money: s.money - opt.cost };
+  const next: GameState = {
+    ...s,
+    money: s.money - opt.cost,
+    stats: { ...s.stats, investCount: s.stats.investCount + 1 },
+  };
   switch (opt.kind) {
     case "vehicle_used":
     case "vehicle_new":

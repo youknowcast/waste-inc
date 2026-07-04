@@ -172,6 +172,16 @@ export interface RunStats {
   jobsFailed: number;
   /** 全件消化かつ遅延なしの日数 */
   perfectDays: number;
+  /** 完了した特管案件数 */
+  hazmatDone: number;
+  /** 完了した重要顧客案件数 */
+  vipDone: number;
+  /** 残業指示を出した便の数 */
+  overtimeTrips: number;
+  /** 実行した投資の数 */
+  investCount: number;
+  /** 雨・台風の日を遅延・故障なしで乗り切った日数 */
+  stormCleanDays: number;
 }
 
 export interface DayLog {

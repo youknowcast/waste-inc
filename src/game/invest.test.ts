@@ -37,6 +37,11 @@ function makeState(over: Partial<GameState> = {}): GameState {
       jobsCompleted: 0,
       jobsFailed: 0,
       perfectDays: 0,
+      hazmatDone: 0,
+      vipDone: 0,
+      overtimeTrips: 0,
+      investCount: 0,
+      stormCleanDays: 0,
     },
     ...over,
   };
@@ -138,6 +143,14 @@ describe("applyInvest", () => {
       return;
     }
     throw new Error("30シード試して契約選択肢が出なかった");
+  });
+
+  it("投資すると investCount が増える", () => {
+    const s = makeState({ money: 2_000_000 });
+    const opt = investOptions(s, createRng(1))[0];
+    if (!opt) throw new Error("no option");
+    const next = applyInvest(s, opt);
+    expect(next.stats.investCount).toBe(1);
   });
 
   it("資金不足なら例外", () => {

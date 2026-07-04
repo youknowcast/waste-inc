@@ -73,6 +73,11 @@ function makeState(jobs: Job[], over: Partial<GameState> = {}): GameState {
       jobsCompleted: 0,
       jobsFailed: 0,
       perfectDays: 0,
+      hazmatDone: 0,
+      vipDone: 0,
+      overtimeTrips: 0,
+      investCount: 0,
+      stormCleanDays: 0,
     },
     ...over,
   };
@@ -187,6 +192,30 @@ describe("resolveDay", () => {
     if (!trip) throw new Error("no trip");
     // 佐藤の残業割増 18,000 × 0.5 = 9,000
     expect(state.money).toBe(MONEY_START + trip.profit - WAGES - 9_000);
+  });
+
+  it("実績カウンタ: 特管・重要顧客の完了、残業便、悪天候クリアを数える", () => {
+    const hazmat = makeJob({ id: "j1", waste: "特管", weight: 1.0 });
+    const vip = makeJob({ id: "j2", flags: ["重要顧客"], district: "南区" });
+    const s = makeState([hazmat, vip], {
+      condition: { weather: "雨", trafficDistrict: null, events: [] },
+      assignments: [
+        {
+          driverId: "drv-suzuki",
+          vehicleId: "veh-4t-1",
+          jobIds: ["j1"],
+          overtime: true,
+        },
+        { driverId: "drv-sato", vehicleId: "veh-2t-1", jobIds: ["j2"] },
+      ],
+    });
+    // [便1: 故障F 遅延F, 便2: 故障F 遅延F]
+    const { state } = resolveDay(s, stubRng([false, false, false, false]));
+    expect(state.stats.hazmatDone).toBe(1);
+    expect(state.stats.vipDone).toBe(1);
+    expect(state.stats.overtimeTrips).toBe(1);
+    // 雨の日を遅延・故障なしで乗り切った
+    expect(state.stats.stormCleanDays).toBe(1);
   });
 
   it("使用した車両は wear が増える", () => {

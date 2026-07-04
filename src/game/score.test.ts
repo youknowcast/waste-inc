@@ -32,6 +32,11 @@ function stateWithStats(
       jobsCompleted: 40,
       jobsFailed: 2,
       perfectDays: 3,
+      hazmatDone: 0,
+      vipDone: 0,
+      overtimeTrips: 0,
+      investCount: 0,
+      stormCleanDays: 0,
       ...stats,
     },
     ...over,
@@ -73,6 +78,58 @@ describe("finalScore", () => {
   it("称号: 平均積載率 85% 以上で「積載率の鬼」", () => {
     const r = finalScore(stateWithStats({ loadRateSum: 8.6, tripCount: 10 }));
     expect(r.titles).toContain("積載率の鬼");
+  });
+
+  it("積載率の鬼: 表示上 85% になる値（84.5%〜）なら達成扱い", () => {
+    // 平均 0.8495 → 表示は 85% → 判定も一致させる
+    const r = finalScore(stateWithStats({ loadRateSum: 8.495, tripCount: 10 }));
+    const oni = r.achievements.find((a) => a.name === "積載率の鬼");
+    expect(oni?.actual).toContain("85%");
+    expect(oni?.achieved).toBe(true);
+  });
+
+  it("カジュアル称号: 特管・重要顧客・残業・悪天候・投資・コンボ・パーフェクトデー", () => {
+    const r = finalScore(
+      stateWithStats({
+        totalCombos: 15,
+        perfectDays: 1,
+        hazmatDone: 3,
+        vipDone: 3,
+        overtimeTrips: 1,
+        investCount: 5,
+        stormCleanDays: 1,
+      }),
+    );
+    for (const name of [
+      "段取り上手",
+      "美しい配車",
+      "特管の心得",
+      "お得意様",
+      "残業上等",
+      "雨ニモマケズ",
+      "攻めの経営",
+    ]) {
+      const a = r.achievements.find((x) => x.name === name);
+      expect(a?.achieved, name).toBe(true);
+      expect(r.titles).toContain(name);
+    }
+    // 境界の下は未達
+    const r2 = finalScore(
+      stateWithStats({
+        totalCombos: 14,
+        perfectDays: 0,
+        hazmatDone: 2,
+        vipDone: 2,
+        overtimeTrips: 0,
+        investCount: 4,
+        stormCleanDays: 0,
+      }),
+    );
+    for (const name of ["段取り上手", "特管の心得", "攻めの経営"]) {
+      expect(r2.achievements.find((x) => x.name === name)?.achieved, name).toBe(
+        false,
+      );
+    }
   });
 
   it("称号: コンボ 50 以上で「配車の神」", () => {
@@ -119,7 +176,7 @@ describe("finalScore", () => {
         { money: 500_000 },
       ),
     );
-    expect(r.achievements).toHaveLength(5);
+    expect(r.achievements).toHaveLength(12);
     const god = r.achievements.find((a) => a.name === "配車の神");
     expect(god?.achieved).toBe(false);
     expect(god?.condition).toContain("50");
