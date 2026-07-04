@@ -637,6 +637,102 @@ button {
   font-size: 0.85rem;
 }
 
+/* ───── 出発演出 ───── */
+
+.departing {
+  max-width: 640px;
+  margin: 0 auto;
+  animation: fadein 0.3s ease;
+}
+
+.departing h2 {
+  text-align: center;
+  margin: 18px 0;
+}
+
+.depart-row {
+  position: relative;
+  height: 60px;
+  margin: 14px 0;
+  background: var(--bg2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.depart-row::before {
+  content: "";
+  position: absolute;
+  top: 46%;
+  left: 0;
+  right: 0;
+  border-top: 3px dashed #46566a;
+}
+
+.depart-truck {
+  position: absolute;
+  top: 4px;
+  left: -44px;
+  font-size: 1.9rem;
+  transform: scaleX(-1);
+  animation: drive 2.4s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+}
+
+@keyframes drive {
+  from {
+    left: -44px;
+  }
+  to {
+    left: calc(100% + 12px);
+  }
+}
+
+.depart-label {
+  position: absolute;
+  bottom: 2px;
+  left: 10px;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.depart-status {
+  text-align: center;
+  color: var(--amber);
+  font-weight: 800;
+  font-size: 1.15rem;
+  animation: pulse 1.4s ease-in-out infinite;
+}
+
+.depart-status .dots::after {
+  content: "";
+  animation: dots 1.2s steps(4) infinite;
+}
+
+@keyframes dots {
+  0% {
+    content: "";
+  }
+  25% {
+    content: ".";
+  }
+  50% {
+    content: "..";
+  }
+  75% {
+    content: "...";
+  }
+}
+
+@keyframes pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
 /* ───── 結果 ───── */
 
 .results {

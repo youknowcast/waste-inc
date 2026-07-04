@@ -182,6 +182,7 @@ export type Phase =
   | "title"
   | "briefing"
   | "dispatch"
+  | "departing"
   | "results"
   | "invest"
   | "gameover";

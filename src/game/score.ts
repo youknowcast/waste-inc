@@ -20,7 +20,7 @@ export function finalScore(s: GameState): FinalScore {
   else rank = "C";
 
   const titles: string[] = [];
-  if (stats.totalCombos >= 25) titles.push("配車の神");
+  if (stats.totalCombos >= 50) titles.push("配車の神");
   if (avgLoad >= 0.85) titles.push("積載率の鬼");
   if (stats.delays === 0 && stats.breakdowns === 0) titles.push("安全第一");
   if (stats.perfectDays >= 5) titles.push("完璧主義");

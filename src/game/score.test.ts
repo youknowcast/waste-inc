@@ -75,9 +75,12 @@ describe("finalScore", () => {
     expect(r.titles).toContain("積載率の鬼");
   });
 
-  it("称号: コンボ 25 以上で「配車の神」", () => {
-    const r = finalScore(stateWithStats({ totalCombos: 25 }));
+  it("称号: コンボ 50 以上で「配車の神」", () => {
+    const r = finalScore(stateWithStats({ totalCombos: 50 }));
     expect(r.titles).toContain("配車の神");
+    expect(
+      finalScore(stateWithStats({ totalCombos: 49 })).titles,
+    ).not.toContain("配車の神");
   });
 
   it("該当なしなら「新米配車係」", () => {

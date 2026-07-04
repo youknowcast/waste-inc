@@ -317,6 +317,29 @@ export function dispatchView(s: GameState, activeDriverId: string): string {
   </div>`;
 }
 
+export function departingView(s: GameState): string {
+  const active = s.assignments.filter(
+    (a) => a.vehicleId && a.jobIds.length > 0,
+  );
+  const rows = active
+    .map((a, i) => {
+      const driver = s.drivers.find((d) => d.id === a.driverId);
+      const vehicle = s.vehicles.find((v) => v.id === a.vehicleId);
+      return `<div class="depart-row">
+        <span class="depart-truck" style="animation-delay:${(i * 0.45).toFixed(2)}s">🚛</span>
+        <span class="depart-label">👷 ${driver?.name ?? "?"} × ${vehicle?.name ?? "?"} — ${a.jobIds.length}件</span>
+      </div>`;
+    })
+    .join("");
+  const none = `<p style="text-align:center;color:var(--muted)">今日は出発する便がない。事務所で電話番…</p>`;
+  return `${hud(s)}<div class="departing">
+    <div class="stripe"></div>
+    <h2>🏗️ 各車、出発！</h2>
+    ${active.length > 0 ? rows : none}
+    <p class="depart-status">運行中<span class="dots"></span></p>
+  </div>`;
+}
+
 function tripCard(t: TripResult, s: GameState, i: number): string {
   const driver = s.drivers.find((d) => d.id === t.assignment.driverId);
   const vehicle = s.vehicles.find((v) => v.id === t.assignment.vehicleId);
@@ -336,7 +359,7 @@ function tripCard(t: TripResult, s: GameState, i: number): string {
       ? `<li>❌ ${t.failedJobIds.length} 件が回収できず（信用 −5/件）</li>`
       : "";
   const events = t.events.map((e) => `<li>${e}</li>`).join("");
-  return `<div class="trip-card ${cls}" style="animation-delay:${i * 0.35}s">
+  return `<div class="trip-card ${cls}" style="animation-delay:${(0.3 + i * 0.7).toFixed(2)}s">
     <div class="head">
       <b>👷 ${driver?.name ?? "?"} × ${vehicle?.name ?? "?"}</b>
       ${badge}${combos}
@@ -365,7 +388,7 @@ export function resultsView(s: GameState): string {
     <div class="stripe"></div>
     <h2 style="text-align:center">DAY ${s.day} 業務終了</h2>
     ${cards}
-    <div class="day-summary" style="animation-delay:${trips.length * 0.35}s">
+    <div class="day-summary" style="animation-delay:${(0.5 + trips.length * 0.7).toFixed(2)}s">
       <span>本日収支 <span class="${dayProfit >= 0 ? "plus" : "minus"}">${yen(dayProfit)}</span></span>
       <span>人件費 <span class="minus">${yen(-wages)}</span></span>
       <span>${term("信用")} ${s.reputation}/100</span>
@@ -440,6 +463,8 @@ export function render(
       return briefingView(s);
     case "dispatch":
       return dispatchView(s, activeDriverId);
+    case "departing":
+      return departingView(s);
     case "results":
       return resultsView(s);
     case "invest":

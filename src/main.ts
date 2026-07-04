@@ -135,8 +135,18 @@ function setVehicle(driverId: string, vehicleId: string): void {
 }
 
 function depart(): void {
-  const result = resolveDay(state, rng);
-  state = result.state;
+  if (state.phase !== "dispatch") return;
+  const activeTrips = state.assignments.filter(
+    (a) => a.vehicleId && a.jobIds.length > 0,
+  ).length;
+  state = { ...state, phase: "departing" };
+  // トラックが走り抜ける演出を見せてから結果を出す
+  const wait = activeTrips === 0 ? 1200 : 2200 + activeTrips * 450;
+  window.setTimeout(() => {
+    if (state.phase !== "departing") return;
+    state = resolveDay(state, rng).state;
+    renderApp();
+  }, wait);
 }
 
 function toInvest(): void {
